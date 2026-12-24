@@ -505,7 +505,7 @@ input:focus,textarea:focus{border-color:rgba(246,213,142,.72);box-shadow:0 0 0 4
 
   /* ========== 1. URL 参数 & 文案 ========== */
   var params = new URLSearchParams(location.search);
-  var cut = function (s, n) { return (s || '').replace(/\\s+/g, ' ').trim().slice(0, n); };
+  var cut = function (s, n) { return (s || '').replace(/\s+/g, ' ').trim().slice(0, n); };
   var toName = cut(params.get('to'), 16);
   var fromName = cut(params.get('from'), 16);
   var customMsg = (params.get('msg') || '').trim().slice(0, 120);
