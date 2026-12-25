@@ -86,30 +86,34 @@
 (function () {
   'use strict';
 
-  /* 贺岁片正文 = v1 底包（p1.txt ~ p6.txt，线上常驻）+ 本次增量补丁（d1.txt ~ dN.txt）。
-     逐片校验 SHA-256：底包解压出 v1 页面，补丁给出文本替换指令，套用后再对整页做 SHA-256 校验。 */
-  var BASE = ["p1.txt", "p2.txt", "p3.txt", "p4.txt", "p5.txt", "p6.txt"];
-  var BASE_HASHES = [
+  /* 贺岁片正文 = v1 底包（p1..p6，线上常驻）+ v2 增量（d1..d4，线上常驻）+ v3 增量（e1..eN）。
+     逐片校验 SHA-256：p* 解压得 v1 页面 → d* 文本补丁得 v2 页面 → e* 文本补丁得 v3 页面 → 整页 SHA-256 校验。 */
+  var P = ["p1.txt", "p2.txt", "p3.txt", "p4.txt", "p5.txt", "p6.txt"], PH = [
     "bcc116e7894474a2a14df9f758b65beaee73975fa2596a24512a3f21ff98e69a",
     "d04cb3b87a72e7234b5812151bb4cb26bb4f6313d245d2760ffb1182ba4991c4",
     "e6539cd8a596e080e8add9745ec0d137fa21c5ce740bd94a321a0724a53c078c",
     "4a1b3822aaac7acf7d5f19ec73bbb49d55b27ef203a8e0ff47fc773d5266fcfb",
     "df90a838eafdcf0fa6a1c9cd7dd8622078928247b0bf4cbd4ce12c0d0858446c",
     "4f98b4aac20d71aea29c3e0af3d695750f6423c702142c125f5d1ac246ed6ff3"
-  ];
-  var BASE_GZ_LEN = 46139;
-  var BASE_SHA = '5abe64ccec2de0ac3049f35f54aebe053d081c8c8f9a93779f926e784774a01d';
-  var DELTA = ["d1.txt", "d2.txt", "d3.txt", "d4.txt"];
-  var DELTA_HASHES = [
+  ], PGZ = 46139, PSHA = '5abe64ccec2de0ac3049f35f54aebe053d081c8c8f9a93779f926e784774a01d';
+  var D = ["d1.txt", "d2.txt", "d3.txt", "d4.txt"], DH = [
     "f21ee0c1d660f4af65201363b075f6269ade534c2b4355667fe75f4c6443105d",
     "b70769e2d8146b412f040f1fe4445dd2d0f09fb626359940b00ecfa6e7b3a80b",
     "ea9a012fac41cdfbc3e9b2442f2da62f9300366ffb8e2220caa4f477d2b975ae",
     "7bb79a6583a862676fd47db2bb7713f0e5b803d6ec38fb2dbc8a48772471cd6c"
-  ];
-  var GZ_LEN = 29892;
-  var OUT_SHA = 'de66ee5e1d2b1723a72f610e081eb9cdb64f6c8774ca578828a7d716049c39fe';
-  var OUT_LEN = 203880;
-  var MIN_HTML = 187548;
+  ], DGZ = 29892, DSHA = 'de66ee5e1d2b1723a72f610e081eb9cdb64f6c8774ca578828a7d716049c39fe', DLEN = 203880;
+  var E = ["e1.txt", "e2.txt", "e3.txt", "e4.txt", "e5.txt", "e6.txt", "e7.txt", "e8.txt"], EH = [
+    "8d2fcd142eda8726337c88bccafc77246799238d81a94fab1e06c6763ed98966",
+    "e28d1aee5724cf09ca52fd4528a6ada6a3083acf03db7d805fcc522e38c51741",
+    "f869ee8db022b913ea0f8dc70d421bfa402a29fb40a00743224081216b33a920",
+    "bcc2b2ef13e1d3ca24994681962c7165436e21be9c1b30dcd7119df982a73e87",
+    "dfdfaa0ec7154ca5736fe5f79e7855085475b1cf9ecfd49c4ca472bdd47b268a",
+    "1560743394ce0cc361ef67649e5a96594900d59ebdc078ad7db0a67193508149",
+    "96d09c14b16181522e9d04dca117c4c40f9a2d05ef80d7e8ccb388d98dd494df",
+    "c3f23083dad835924070f0755a616427616416143de059f0aef01606439cad67"
+  ], EGZ = 59050, ESHA = 'e7e8fa600a1e75f62854fc7dd9ed3fe5354bb8d3c48c2b9802311d09468fe7bc', ELEN = 297924;
+  var MIN_HTML = 282207;
+  var ALL = P.concat(D, E), HASHES = PH.concat(DH, EH);
 
   var fillEl = document.getElementById('fill');
   var barEl = document.getElementById('bar');
@@ -121,13 +125,11 @@
     barEl.setAttribute('aria-valuenow', String(pct));
     return pct;
   }
-
   function toHex(buf) {
     var bytes = new Uint8Array(buf), out = '', i;
     for (i = 0; i < bytes.length; i++) out += ('0' + bytes[i].toString(16)).slice(-2);
     return out;
   }
-
   function sha256(data) {
     if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
       var payload = typeof data === 'string' ? new TextEncoder().encode(data) : data;
@@ -135,21 +137,28 @@
     }
     return Promise.resolve(null);
   }
-
-  function base64ToBytes(b64) {
+  function b64bytes(b64) {
     var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len), i;
     for (i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
   }
-
   function gunzip(bytes) {
-    if (typeof DecompressionStream === 'undefined') {
-      return Promise.reject(new Error('nosupport'));
-    }
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('nosupport'));
     var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Response(stream).text();
   }
-
+  function patch(html, payload) {
+    var delta = JSON.parse(payload);
+    if (!delta || !Array.isArray(delta.p)) throw new Error('payload');
+    var out = '', cur = 0, i, op;
+    for (i = 0; i < delta.p.length; i++) {
+      op = delta.p[i];
+      if (!(cur <= op[0] && op[0] <= op[1])) throw new Error('payload');
+      out += html.slice(cur, op[0]) + op[2];
+      cur = op[1];
+    }
+    return out + html.slice(cur);
+  }
   function fail(msg) {
     failed = true;
     barEl.classList.add('err');
@@ -158,16 +167,12 @@
     statusEl.textContent = msg;
     if (!document.querySelector('.retry')) {
       var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'retry';
-      btn.textContent = '重新加载';
+      btn.type = 'button'; btn.className = 'retry'; btn.textContent = '重新加载';
       btn.addEventListener('click', function () { location.reload(); });
       statusEl.insertAdjacentElement('afterend', btn);
     }
   }
 
-  var ALL = BASE.concat(DELTA);
-  var ALL_HASHES = BASE_HASHES.concat(DELTA_HASHES);
   var loaded = 0, failed = false;
   setProgress(0, ALL.length);
 
@@ -178,7 +183,7 @@
     }).then(function (text) {
       text = text.trim();
       return sha256(text).then(function (hash) {
-        if (hash && hash !== ALL_HASHES[idx]) throw new Error('checksum');
+        if (hash && hash !== HASHES[idx]) throw new Error('checksum');
         if (failed) return text;
         loaded++;
         var pct = setProgress(loaded, ALL.length);
@@ -187,28 +192,25 @@
       });
     });
   })).then(function (parts) {
-    var baseBytes = base64ToBytes(parts.slice(0, BASE.length).join(''));
-    if (baseBytes.length !== BASE_GZ_LEN) throw new Error('size');
-    return gunzip(baseBytes).then(function (baseHtml) {
-      var deltaBytes = base64ToBytes(parts.slice(BASE.length).join(''));
-      if (deltaBytes.length !== GZ_LEN) throw new Error('size');
-      return gunzip(deltaBytes).then(function (deltaText) {
-        return sha256(baseHtml).then(function (bh) {
-          if (bh && bh !== BASE_SHA) throw new Error('payload');
-          var delta = JSON.parse(deltaText);
-          if (!delta || !Array.isArray(delta.p)) throw new Error('payload');
-          var out = '', cur = 0, i, op;
-          for (i = 0; i < delta.p.length; i++) {
-            op = delta.p[i];
-            if (!(cur <= op[0] && op[0] <= op[1])) throw new Error('payload');
-            out += baseHtml.slice(cur, op[0]) + op[2];
-            cur = op[1];
-          }
-          out += baseHtml.slice(cur);
-          if (out.length !== OUT_LEN || out.length < MIN_HTML) throw new Error('payload');
-          return sha256(out).then(function (oh) {
-            if (oh && oh !== OUT_SHA) throw new Error('checksum');
-            return out;
+    function pack(a, b) { return b64bytes(parts.slice(a, b).join('')); }
+    var v1 = pack(0, P.length), d2 = pack(P.length, P.length + D.length), e3 = pack(P.length + D.length, ALL.length);
+    if (v1.length !== PGZ || d2.length !== DGZ || e3.length !== EGZ) throw new Error('size');
+    return gunzip(v1).then(function (h1) {
+      return sha256(h1).then(function (x1) {
+        if (x1 && x1 !== PSHA) throw new Error('payload');
+        return gunzip(d2).then(function (t2) {
+          var h2 = patch(h1, t2);
+          if (h2.length !== DLEN) throw new Error('payload');
+          return sha256(h2).then(function (x2) {
+            if (x2 && x2 !== DSHA) throw new Error('checksum');
+            return gunzip(e3).then(function (t3) {
+              var h3 = patch(h2, t3);
+              if (h3.length !== ELEN || h3.length < MIN_HTML) throw new Error('payload');
+              return sha256(h3).then(function (x3) {
+                if (x3 && x3 !== ESHA) throw new Error('checksum');
+                return h3;
+              });
+            });
           });
         });
       });
@@ -223,13 +225,9 @@
     document.close();
   }).catch(function (err) {
     var msg = String(err && err.message || err);
-    if (msg === 'nosupport') {
-      fail('当前浏览器版本较旧，请用新版 Chrome / Safari / Edge 打开本页');
-    } else if (msg === 'checksum' || msg === 'size' || msg === 'payload') {
-      fail('资源校验未通过，请点击重新加载');
-    } else {
-      fail('加载遇到一点小问题，请点击重新加载');
-    }
+    if (msg === 'nosupport') fail('当前浏览器版本较旧，请用新版 Chrome / Safari / Edge 打开本页');
+    else if (msg === 'checksum' || msg === 'size' || msg === 'payload') fail('资源校验未通过，请点击重新加载');
+    else fail('加载遇到一点小问题，请点击重新加载');
     if (window.console && console.error) console.error('[sheep-loader]', err);
   });
 })();
