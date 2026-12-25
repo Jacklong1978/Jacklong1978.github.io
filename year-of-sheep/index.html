@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120508">
-<title>喜气洋洋 · 2027 羊年贺岁片</title>
-<meta name="description" content="2027 丁未羊年新春贺岁动画：喜羊羊开场、钟楼倒数、一起喜气洋洋迎新年。可定制称呼并分享给在意的人。">
+<title>喜气洋洋 · 2027 羊年贺岁片 ·《大家一起喜羊羊》</title>
+<meta name="description" content="2027 丁未羊年新春贺岁动画：喜羊羊开场、钟楼倒数 3·2·1、周笔畅《大家一起喜羊羊》一起摇摆迎新年。可定制称呼并分享给在意的人。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23120508'/%3E%3Ctext%20x='32'%20y='47'%20font-size='42'%20text-anchor='middle'%20fill='%23f4d58a'%20font-family='serif'%20font-weight='900'%3E%E7%BE%8A%3C/text%3E%3C/svg%3E">
 <style>
   :root{--gold:#f4d58a;--gold-2:#d9a85a;--gold-3:#fff4d6;--bg:#120508}
@@ -86,19 +86,30 @@
 (function () {
   'use strict';
 
-  /* 贺岁片正文经 gzip + base64 分片存放在同目录 p1.txt ~ p6.txt 中。
-     这里逐片校验 SHA-256，拼接解压后整页写入文档。 */
-  var CHUNKS = ['p1.txt', 'p2.txt', 'p3.txt', 'p4.txt', 'p5.txt', 'p6.txt'];
-  var HASHES = [
-    'bcc116e7894474a2a14df9f758b65beaee73975fa2596a24512a3f21ff98e69a',
-    'd04cb3b87a72e7234b5812151bb4cb26bb4f6313d245d2760ffb1182ba4991c4',
-    'e6539cd8a596e080e8add9745ec0d137fa21c5ce740bd94a321a0724a53c078c',
-    '4a1b3822aaac7acf7d5f19ec73bbb49d55b27ef203a8e0ff47fc773d5266fcfb',
-    'df90a838eafdcf0fa6a1c9cd7dd8622078928247b0bf4cbd4ce12c0d0858446c',
-    '4f98b4aac20d71aea29c3e0af3d695750f6423c702142c125f5d1ac246ed6ff3'
+  /* 贺岁片正文 = v1 底包（p1.txt ~ p6.txt，线上常驻）+ 本次增量补丁（d1.txt ~ dN.txt）。
+     逐片校验 SHA-256：底包解压出 v1 页面，补丁给出文本替换指令，套用后再对整页做 SHA-256 校验。 */
+  var BASE = ["p1.txt", "p2.txt", "p3.txt", "p4.txt", "p5.txt", "p6.txt"];
+  var BASE_HASHES = [
+    "bcc116e7894474a2a14df9f758b65beaee73975fa2596a24512a3f21ff98e69a",
+    "d04cb3b87a72e7234b5812151bb4cb26bb4f6313d245d2760ffb1182ba4991c4",
+    "e6539cd8a596e080e8add9745ec0d137fa21c5ce740bd94a321a0724a53c078c",
+    "4a1b3822aaac7acf7d5f19ec73bbb49d55b27ef203a8e0ff47fc773d5266fcfb",
+    "df90a838eafdcf0fa6a1c9cd7dd8622078928247b0bf4cbd4ce12c0d0858446c",
+    "4f98b4aac20d71aea29c3e0af3d695750f6423c702142c125f5d1ac246ed6ff3"
   ];
-  var GZ_LEN = 46139;
-  var MIN_HTML = 150000;
+  var BASE_GZ_LEN = 46139;
+  var BASE_SHA = '5abe64ccec2de0ac3049f35f54aebe053d081c8c8f9a93779f926e784774a01d';
+  var DELTA = ["d1.txt", "d2.txt", "d3.txt", "d4.txt"];
+  var DELTA_HASHES = [
+    "f21ee0c1d660f4af65201363b075f6269ade534c2b4355667fe75f4c6443105d",
+    "b70769e2d8146b412f040f1fe4445dd2d0f09fb626359940b00ecfa6e7b3a80b",
+    "ea9a012fac41cdfbc3e9b2442f2da62f9300366ffb8e2220caa4f477d2b975ae",
+    "7bb79a6583a862676fd47db2bb7713f0e5b803d6ec38fb2dbc8a48772471cd6c"
+  ];
+  var GZ_LEN = 29892;
+  var OUT_SHA = 'de66ee5e1d2b1723a72f610e081eb9cdb64f6c8774ca578828a7d716049c39fe';
+  var OUT_LEN = 203880;
+  var MIN_HTML = 187548;
 
   var fillEl = document.getElementById('fill');
   var barEl = document.getElementById('bar');
@@ -117,9 +128,10 @@
     return out;
   }
 
-  function sha256(text) {
+  function sha256(data) {
     if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
-      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(toHex);
+      var payload = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+      return window.crypto.subtle.digest('SHA-256', payload).then(toHex);
     }
     return Promise.resolve(null);
   }
@@ -154,28 +166,53 @@
     }
   }
 
+  var ALL = BASE.concat(DELTA);
+  var ALL_HASHES = BASE_HASHES.concat(DELTA_HASHES);
   var loaded = 0, failed = false;
-  setProgress(0, CHUNKS.length);
+  setProgress(0, ALL.length);
 
-  Promise.all(CHUNKS.map(function (name, idx) {
+  Promise.all(ALL.map(function (name, idx) {
     return fetch(name, { cache: 'no-cache' }).then(function (res) {
       if (!res.ok) throw new Error('http:' + res.status);
       return res.text();
     }).then(function (text) {
       text = text.trim();
       return sha256(text).then(function (hash) {
-        if (hash && hash !== HASHES[idx]) throw new Error('checksum');
+        if (hash && hash !== ALL_HASHES[idx]) throw new Error('checksum');
         if (failed) return text;
         loaded++;
-        var pct = setProgress(loaded, CHUNKS.length);
+        var pct = setProgress(loaded, ALL.length);
         statusEl.textContent = '正在点亮羊年灯火 · ' + pct + '%';
         return text;
       });
     });
   })).then(function (parts) {
-    var bytes = base64ToBytes(parts.join(''));
-    if (bytes.length !== GZ_LEN) throw new Error('size');
-    return gunzip(bytes);
+    var baseBytes = base64ToBytes(parts.slice(0, BASE.length).join(''));
+    if (baseBytes.length !== BASE_GZ_LEN) throw new Error('size');
+    return gunzip(baseBytes).then(function (baseHtml) {
+      var deltaBytes = base64ToBytes(parts.slice(BASE.length).join(''));
+      if (deltaBytes.length !== GZ_LEN) throw new Error('size');
+      return gunzip(deltaBytes).then(function (deltaText) {
+        return sha256(baseHtml).then(function (bh) {
+          if (bh && bh !== BASE_SHA) throw new Error('payload');
+          var delta = JSON.parse(deltaText);
+          if (!delta || !Array.isArray(delta.p)) throw new Error('payload');
+          var out = '', cur = 0, i, op;
+          for (i = 0; i < delta.p.length; i++) {
+            op = delta.p[i];
+            if (!(cur <= op[0] && op[0] <= op[1])) throw new Error('payload');
+            out += baseHtml.slice(cur, op[0]) + op[2];
+            cur = op[1];
+          }
+          out += baseHtml.slice(cur);
+          if (out.length !== OUT_LEN || out.length < MIN_HTML) throw new Error('payload');
+          return sha256(out).then(function (oh) {
+            if (oh && oh !== OUT_SHA) throw new Error('checksum');
+            return out;
+          });
+        });
+      });
+    });
   }).then(function (html) {
     if (!html || html.length < MIN_HTML || html.indexOf('<title>') === -1) throw new Error('payload');
     fillEl.style.width = '100%';
