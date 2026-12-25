@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120508">
+<title>喜气洋洋 · 2027 羊年贺岁片</title>
+<meta name="description" content="2027 丁未羊年新春贺岁动画：喜羊羊开场、钟楼倒数、一起喜气洋洋迎新年。可定制称呼并分享给在意的人。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23120508'/%3E%3Ctext%20x='32'%20y='47'%20font-size='42'%20text-anchor='middle'%20fill='%23f4d58a'%20font-family='serif'%20font-weight='900'%3E%E7%BE%8A%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--gold:#f4d58a;--gold-2:#d9a85a;--gold-3:#fff4d6;--bg:#120508}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    min-height:100vh;min-height:100svh;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 28%,#3d0d16 0%,#1c070b 46%,#0b0305 100%);
+    color:var(--gold-3);
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    display:flex;align-items:center;justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;filter:blur(2px)}
+  body::before{width:52vmin;height:52vmin;left:-14vmin;top:-12vmin;background:radial-gradient(circle,rgba(244,213,138,.16),rgba(244,213,138,0) 70%);animation:drift 9s ease-in-out infinite alternate}
+  body::after{width:60vmin;height:60vmin;right:-18vmin;bottom:-20vmin;background:radial-gradient(circle,rgba(214,72,74,.22),rgba(214,72,74,0) 70%);animation:drift 11s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(3vmin,2vmin,0) scale(1.08)}}
+
+  .boot{position:relative;z-index:1;width:min(86vw,420px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0}
+
+  .seal{position:relative;width:132px;height:132px;display:grid;place-items:center;margin-bottom:26px}
+  .seal svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .seal .ring-a{animation:spin 16s linear infinite;transform-origin:60px 60px}
+  .seal .ring-b{animation:spin 26s linear infinite reverse;transform-origin:60px 60px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .seal .halo{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,rgba(244,213,138,.30),rgba(244,213,138,0) 70%);animation:breathe 3.4s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+  .seal .glyph{position:relative;font-size:52px;font-weight:900;line-height:1;letter-spacing:0;background:linear-gradient(180deg,#fff6dc 0%,#f4d58a 44%,#c8903e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(244,213,138,.35));font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif}
+  .seal .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px 2px rgba(244,213,138,.7);top:-3px;left:calc(50% - 3px)}
+
+  .kicker{font-size:13px;letter-spacing:.42em;text-indent:.42em;color:rgba(244,213,138,.78);margin-bottom:18px;font-weight:500}
+  h1{font-size:clamp(40px,11vw,60px);font-weight:900;letter-spacing:.14em;text-indent:.14em;line-height:1.1;background:linear-gradient(180deg,#fff8e3 0%,#f4d58a 46%,#c08a3a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(244,213,138,.22))}
+  .sub{margin-top:14px;font-size:12px;letter-spacing:.5em;text-indent:.5em;color:rgba(255,244,214,.58)}
+
+  .bar{position:relative;width:min(62vw,232px);height:3px;border-radius:99px;margin-top:40px;background:rgba(244,213,138,.16);overflow:hidden}
+  .bar i{position:absolute;inset:0 auto 0 0;width:0%;border-radius:99px;background:linear-gradient(90deg,#c08a3a 0%,#f4d58a 60%,#fff6dc 100%);transition:width .35s cubic-bezier(.22,.7,.24,1);box-shadow:0 0 14px rgba(244,213,138,.55)}
+  .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 80%);transform:translateX(-100%);animation:sheen 1.6s ease-in-out infinite}
+  @keyframes sheen{to{transform:translateX(100%)}}
+  .bar.err{background:rgba(255,120,110,.22)}
+  .bar.err i{background:#ff8a7a;box-shadow:none}
+  .bar.err i::after{display:none}
+
+  .status{margin-top:16px;font-size:12.5px;letter-spacing:.18em;color:rgba(255,244,214,.62);min-height:1.6em;transition:color .3s}
+  .status.err{color:#ffb3a8;letter-spacing:.08em;line-height:1.7}
+  .retry{margin-top:16px;padding:10px 26px;border-radius:99px;border:1px solid rgba(244,213,138,.55);background:rgba(244,213,138,.08);color:var(--gold-3);font:inherit;font-size:13.5px;letter-spacing:.2em;text-indent:.2em;cursor:pointer;transition:background .25s,transform .25s}
+  .retry:hover{background:rgba(244,213,138,.18)}
+  .retry:active{transform:scale(.97)}
+  noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:14px;color:#ffd9c9;background:#120508;z-index:9}
+  @media (prefers-reduced-motion:reduce){.seal .ring-a,.seal .ring-b,.seal .halo,.bar i::after,body::before,body::after{animation:none}}
+</style>
+</head>
+<body>
+  <main class="boot" id="boot">
+    <div class="seal" aria-hidden="true">
+      <span class="halo"></span>
+      <svg viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="55" stroke="rgba(244,213,138,.28)" stroke-width="1"/>
+        <g class="ring-a">
+          <circle cx="60" cy="60" r="55" stroke="#f4d58a" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2 13"/>
+        </g>
+        <g class="ring-b">
+          <circle cx="60" cy="60" r="46" stroke="rgba(244,213,138,.7)" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="120 48"/>
+        </g>
+        <circle cx="60" cy="60" r="37" stroke="rgba(244,213,138,.45)" stroke-width="1"/>
+      </svg>
+      <span class="dot"></span>
+      <span class="glyph">羊</span>
+    </div>
+    <p class="kicker">丁未羊年 · 新春贺岁动画</p>
+    <h1>喜气洋洋</h1>
+    <p class="sub">2027 · 羊年大吉</p>
+    <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="贺岁片加载进度"><i id="fill"></i></div>
+    <p class="status" id="status" role="status" aria-live="polite">正在点亮羊年灯火 · 0%</p>
+  </main>
+  <noscript>请开启浏览器 JavaScript 后刷新页面，即可观看羊年贺岁动画。</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 贺岁片正文经 gzip + base64 分片存放在同目录 p1.txt ~ p6.txt 中。
+     这里逐片校验 SHA-256，拼接解压后整页写入文档。 */
+  var CHUNKS = ['p1.txt', 'p2.txt', 'p3.txt', 'p4.txt', 'p5.txt', 'p6.txt'];
+  var HASHES = [
+    'bcc116e7894474a2a14df9f758b65beaee73975fa2596a24512a3f21ff98e69a',
+    'd04cb3b87a72e7234b5812151bb4cb26bb4f6313d245d2760ffb1182ba4991c4',
+    'e6539cd8a596e080e8add9745ec0d137fa21c5ce740bd94a321a0724a53c078c',
+    '4a1b3822aaac7acf7d5f19ec73bbb49d55b27ef203a8e0ff47fc773d5266fcfb',
+    'df90a838eafdcf0fa6a1c9cd7dd8622078928247b0bf4cbd4ce12c0d0858446c',
+    '4f98b4aac20d71aea29c3e0af3d695750f6423c702142c125f5d1ac246ed6ff3'
+  ];
+  var GZ_LEN = 46139;
+  var MIN_HTML = 150000;
+
+  var fillEl = document.getElementById('fill');
+  var barEl = document.getElementById('bar');
+  var statusEl = document.getElementById('status');
+
+  function setProgress(done, total) {
+    var pct = Math.round(done / total * 100);
+    fillEl.style.width = pct + '%';
+    barEl.setAttribute('aria-valuenow', String(pct));
+    return pct;
+  }
+
+  function toHex(buf) {
+    var bytes = new Uint8Array(buf), out = '', i;
+    for (i = 0; i < bytes.length; i++) out += ('0' + bytes[i].toString(16)).slice(-2);
+    return out;
+  }
+
+  function sha256(text) {
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(toHex);
+    }
+    return Promise.resolve(null);
+  }
+
+  function base64ToBytes(b64) {
+    var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len), i;
+    for (i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function gunzip(bytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      return Promise.reject(new Error('nosupport'));
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).text();
+  }
+
+  function fail(msg) {
+    failed = true;
+    barEl.classList.add('err');
+    fillEl.style.width = '100%';
+    statusEl.classList.add('err');
+    statusEl.textContent = msg;
+    if (!document.querySelector('.retry')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retry';
+      btn.textContent = '重新加载';
+      btn.addEventListener('click', function () { location.reload(); });
+      statusEl.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  var loaded = 0, failed = false;
+  setProgress(0, CHUNKS.length);
+
+  Promise.all(CHUNKS.map(function (name, idx) {
+    return fetch(name, { cache: 'no-cache' }).then(function (res) {
+      if (!res.ok) throw new Error('http:' + res.status);
+      return res.text();
+    }).then(function (text) {
+      text = text.trim();
+      return sha256(text).then(function (hash) {
+        if (hash && hash !== HASHES[idx]) throw new Error('checksum');
+        if (failed) return text;
+        loaded++;
+        var pct = setProgress(loaded, CHUNKS.length);
+        statusEl.textContent = '正在点亮羊年灯火 · ' + pct + '%';
+        return text;
+      });
+    });
+  })).then(function (parts) {
+    var bytes = base64ToBytes(parts.join(''));
+    if (bytes.length !== GZ_LEN) throw new Error('size');
+    return gunzip(bytes);
+  }).then(function (html) {
+    if (!html || html.length < MIN_HTML || html.indexOf('<title>') === -1) throw new Error('payload');
+    fillEl.style.width = '100%';
+    barEl.setAttribute('aria-valuenow', '100');
+    statusEl.textContent = '灯火已点亮 · 即将开幕';
+    document.open();
+    document.write(html);
+    document.close();
+  }).catch(function (err) {
+    var msg = String(err && err.message || err);
+    if (msg === 'nosupport') {
+      fail('当前浏览器版本较旧，请用新版 Chrome / Safari / Edge 打开本页');
+    } else if (msg === 'checksum' || msg === 'size' || msg === 'payload') {
+      fail('资源校验未通过，请点击重新加载');
+    } else {
+      fail('加载遇到一点小问题，请点击重新加载');
+    }
+    if (window.console && console.error) console.error('[sheep-loader]', err);
+  });
+})();
+</script>
+</body>
+</html>
