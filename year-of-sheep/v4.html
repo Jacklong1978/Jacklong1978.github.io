@@ -84,9 +84,10 @@
 /* ============================================================
    v4 开场壳层：
    1. 打开即自动播放「即梦插件」生成的《羊羊们一起奔向钟楼》开场动画（静音自动播放，兼容各类浏览器）
-   2. 动画结束前 2.8 秒预热主体验 iframe；结束时黑场 0.34s 平滑切入主体验的「钟楼·倒数」段落（t=8.55s）
-   3. 之后的一切（3·2·1 倒数、齐喊新年快乐、盛大烟花、周笔畅《大家一起喜羊羊》、祝福语、分享）沿用 v3 主体验
-   4. 把主体验内生【分享链接】的域名路径改写为 v4 页面，分享出去的是完整的「开场动画 + 贺岁」链接
+   2. 视频一开始就预热主体验 iframe（线上分片装配 5~10s，刚好在开场动画结束前就绪）
+   3. 动画结束时黑场 0.34s 平滑切入主体验的「钟楼·倒数」段落（t=8.55s）
+   4. 之后的一切（3·2·1 倒数、齐喊新年快乐、盛大烟花、周笔畅《大家一起喜羊羊》、祝福语、分享）沿用 v3 主体验
+   5. 把主体验内生【分享链接】的域名路径改写为 v4 页面，分享出去的是完整的「开场动画 + 贺岁」链接
    ============================================================ */
 (function () {
   'use strict';
@@ -125,23 +126,32 @@
   }
 
   /* ---------- 主体验 iframe：预加载后立刻暂停并定位到钟楼 ---------- */
+  var iframeFails = 0;
+
   function ensureIframe() {
     if (iframeP) return iframeP;
     iframeP = new Promise(function (resolve) {
-      var f = document.createElement('iframe');
-      f.id = 'appframe';
-      f.title = '羊年贺岁动画';
-      f.setAttribute('allow', 'autoplay; fullscreen');
-      f.setAttribute('allowfullscreen', '');
-      f.src = appSrc();
-      appWrap.appendChild(f);
-      iframeEl = f;
+      function mount() {
+        if (iframeEl && iframeEl.parentNode) iframeEl.parentNode.removeChild(iframeEl);
+        var f = document.createElement('iframe');
+        f.id = 'appframe';
+        f.title = '羊年贺岁动画';
+        f.setAttribute('allow', 'autoplay; fullscreen');
+        f.setAttribute('allowfullscreen', '');
+        f.src = appSrc();
+        appWrap.appendChild(f);
+        iframeEl = f;
+      }
+      mount();
 
       var tries = 0;
       var timer = setInterval(function () {
         tries++;
-        var w = null, s = null;
-        try { w = f.contentWindow; s = w && w.__sheep; } catch (e) {}
+        var f = iframeEl, s = null, body = '';
+        try {
+          s = f.contentWindow && f.contentWindow.__sheep;
+          if (!s && f.contentDocument && f.contentDocument.body) body = f.contentDocument.body.innerText || '';
+        } catch (e) {}
         if (s) {
           clearInterval(timer);
           try { s.pause(); s.seek(SEEK_T); } catch (e) {}
@@ -150,6 +160,11 @@
           hookIframe(f);
           if (state === 'app') { try { s.seek(SEEK_T); s.play(); } catch (e) {} }
           resolve(s);
+        } else if ((body.indexOf('请点击重新加载') !== -1 || body.indexOf('加载遇到') !== -1 || body.indexOf('校验未通过') !== -1) && iframeFails < 4) {
+          /* 线上分片加载偶发 503：自动重建 iframe 重试 */
+          iframeFails++;
+          tries = 0;
+          mount();
         } else if (tries > 900) {           /* ~90s 兜底 */
           clearInterval(timer);
           resolve(null);
@@ -189,13 +204,11 @@
     try { doc = iframeEl.contentDocument; } catch (e) { return; }
     if (!doc) return;
     var inp = doc.getElementById('shareLink');
-    if (inp && inp.value && SELF_PATH) {
-      var v = inp.value;
-      if (v.indexOf('/index.html') !== -1) {
-        inp.value = v.replace(/\/index\.html(?=[?#]|$)/, SELF_PATH);
-      }
-    }
-  }, 350);
+    if (!inp || !inp.value || !SELF_PATH) return;
+    var v = inp.value;
+    var m = /^(https?:\/\/[^\/?#]+)([^?#]*)/.exec(v);
+    if (m && m[2] !== SELF_PATH) inp.value = m[1] + SELF_PATH + v.slice(m[0].length);
+  }, 300);
 
   /* ---------- 开场动画阶段 ---------- */
   function showOpeningUI() {
@@ -235,6 +248,9 @@
     openV.src = OPEN_SRC;
     ambV.src = OPEN_SRC;
 
+    /* 视频一开始播放就同步预热主体验 iframe（线上分片装配约需 5~10s，刚好在开场动画结束前就绪） */
+    ensureIframe();
+
     var p = openV.play();
     if (p && p.catch) p.catch(function () {
       if (state === 'video' && !openV.currentTime) fallbackDirect();
@@ -251,8 +267,8 @@
     if (state !== 'video') return;
     state = 'entering';
     curtain.classList.add('on');
-    /* 视频结束前 2.8s 就开始预热 iframe；即使还没就绪，黑场最多等 4.5s，随后先切幕（loader 进度条继续跑，就绪后自动 seek 8.55 开播） */
-    var s = await Promise.race([ensureIframe(), wait(4500)]);
+    /* iframe 早已开始预热；若此刻还没就绪，黑场最多等 2.4s 就先切幕（loader 进度继续跑，就绪后自动 seek 8.55 开播） */
+    var s = await Promise.race([ensureIframe(), wait(2400)]);
     await wait(300);
     try { openV.pause(); } catch (e) {}
     openWrap.style.display = 'none';
